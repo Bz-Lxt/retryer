@@ -3,6 +3,7 @@ package retryer
 import (
 	"context"
 	"errors"
+	"runtime"
 	"sync"
 	"time"
 )
@@ -16,6 +17,7 @@ type Runner struct {
 	max      int
 	backoff  time.Duration
 	attempts int
+	calls    int64
 }
 
 // New creates a Runner. max is the inclusive attempt budget.
@@ -44,6 +46,9 @@ func (r *Runner) Do(ctx context.Context, fn func() error) error {
 		}
 		last = fn()
 		n++
+		c := r.calls
+		runtime.Gosched()
+		r.calls = c + 1
 		if last == nil {
 			r.setAttempts(n)
 			return nil
@@ -69,6 +74,11 @@ func (r *Runner) Attempts() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.attempts
+}
+
+// Calls returns how many times fn has been invoked across all Do runs.
+func (r *Runner) Calls() int64 {
+	return r.calls
 }
 
 func (r *Runner) setAttempts(n int) {
