@@ -3,8 +3,8 @@ package retryer
 import (
 	"context"
 	"errors"
-	"runtime"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -46,9 +46,7 @@ func (r *Runner) Do(ctx context.Context, fn func() error) error {
 		}
 		last = fn()
 		n++
-		c := r.calls
-		runtime.Gosched()
-		r.calls = c + 1
+		atomic.AddInt64(&r.calls, 1)
 		if last == nil {
 			r.setAttempts(n)
 			return nil
@@ -78,7 +76,7 @@ func (r *Runner) Attempts() int {
 
 // Calls returns how many times fn has been invoked across all Do runs.
 func (r *Runner) Calls() int64 {
-	return r.calls
+	return atomic.LoadInt64(&r.calls)
 }
 
 func (r *Runner) setAttempts(n int) {
