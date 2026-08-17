@@ -52,7 +52,13 @@ func (r *Runner) Do(ctx context.Context, fn func() error) error {
 			break
 		}
 		timer := time.NewTimer(r.backoff)
-		<-timer.C
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			r.setAttempts(n)
+			return ctx.Err()
+		case <-timer.C:
+		}
 	}
 	r.setAttempts(n)
 	return last
