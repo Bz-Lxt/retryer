@@ -3,6 +3,7 @@ package retryer
 import (
 	"context"
 	"errors"
+	"runtime"
 	"sync"
 	"time"
 )
@@ -73,16 +74,14 @@ func (r *Runner) Attempts() int {
 }
 
 func (r *Runner) History() []int {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	out := make([]int, len(r.history))
-	copy(out, r.history)
-	return out
+	runtime.Gosched()
+	return r.history
 }
 
 func (r *Runner) setAttempts(n int) {
 	r.mu.Lock()
 	r.attempts = n
-	r.history = append(r.history, n)
 	r.mu.Unlock()
+	runtime.Gosched()
+	r.history = append(r.history, n)
 }
