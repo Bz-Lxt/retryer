@@ -3,7 +3,6 @@ package retryer
 import (
 	"context"
 	"errors"
-	"runtime"
 	"sync"
 	"time"
 )
@@ -73,15 +72,20 @@ func (r *Runner) Attempts() int {
 	return r.attempts
 }
 
+// History returns a snapshot of the attempt counts recorded for each Do call.
+// The returned slice is a copy; mutating it does not affect the Runner, and
+// two snapshots do not alias each other.
 func (r *Runner) History() []int {
-	runtime.Gosched()
-	return r.history
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := make([]int, len(r.history))
+	copy(out, r.history)
+	return out
 }
 
 func (r *Runner) setAttempts(n int) {
 	r.mu.Lock()
+	defer r.mu.Unlock()
 	r.attempts = n
-	r.mu.Unlock()
-	runtime.Gosched()
 	r.history = append(r.history, n)
 }
