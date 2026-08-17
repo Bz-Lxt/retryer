@@ -16,6 +16,7 @@ type Runner struct {
 	max      int
 	backoff  time.Duration
 	attempts int
+	history  []int
 }
 
 // New creates a Runner. max is the inclusive attempt budget.
@@ -71,8 +72,17 @@ func (r *Runner) Attempts() int {
 	return r.attempts
 }
 
+func (r *Runner) History() []int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := make([]int, len(r.history))
+	copy(out, r.history)
+	return out
+}
+
 func (r *Runner) setAttempts(n int) {
 	r.mu.Lock()
 	r.attempts = n
+	r.history = append(r.history, n)
 	r.mu.Unlock()
 }
